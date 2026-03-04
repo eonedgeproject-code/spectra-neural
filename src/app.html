@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPECTRA — App</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a06;
+    --card: rgba(10,18,10,0.6);
+    --border: rgba(0,255,136,0.08);
+    --green: #00ff88;
+    --cyan: #00c2ff;
+    --purple: #9945FF;
+    --yellow: #FFC83D;
+    --red: #ff6b6b;
+    --text: #e0ffe0;
+    --dim: #5a6a5a;
+    --dimmer: #3a4a3a;
+    --input-bg: rgba(0,0,0,0.25);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; overflow-x: hidden; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,255,136,0.15); border-radius: 4px; }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  @keyframes pulse { 0%,100% { opacity:.5; transform:scale(1) } 50% { opacity:1; transform:scale(1.05) } }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(12px) } to { opacity:1; transform:translateY(0) } }
+  @keyframes shimmer { 0% { background-position: -200px 0 } 100% { background-position: 200px 0 } }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; backdrop-filter: blur(10px); }
+  .input-box { background: var(--input-bg); border-radius: 14px; padding: 18px; border: 1px solid rgba(0,255,136,0.05); }
+  .btn-primary {
+    padding: 14px 0; border-radius: 14px; border: none; width: 100%;
+    background: linear-gradient(135deg, var(--green), var(--cyan));
+    color: var(--bg); font-size: 15px; font-weight: 700; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; transition: opacity .2s;
+  }
+  .btn-primary:hover { opacity: .9; }
+  .btn-primary:disabled { background: rgba(255,255,255,.04); color: var(--dim); cursor: not-allowed; }
+  .hover-row { transition: background .15s; cursor: pointer; }
+  .hover-row:hover { background: rgba(0,255,136,0.04) !important; }
+  .ambient { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .ambient-orb { position: absolute; border-radius: 50%; }
+  .sidebar {
+    width: 220px; padding: 20px 14px; display: flex; flex-direction: column;
+    border-right: 1px solid var(--border); background: rgba(6,10,6,0.8);
+    backdrop-filter: blur(20px); position: sticky; top: 0; height: 100vh; flex-shrink: 0;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 12px 14px; margin-bottom: 4px; border-radius: 10px; border: none;
+    background: transparent; color: var(--dim); cursor: pointer; font-size: 13px;
+    font-family: 'JetBrains Mono', monospace; text-align: left; transition: all .15s;
+  }
+  .nav-item:hover { background: rgba(0,255,136,0.04); }
+  .nav-item.active { background: rgba(0,255,136,0.08); color: var(--green); font-weight: 600; }
+  .token-dropdown {
+    position: absolute; top: calc(100% + 6px); left: 0; min-width: 210px; z-index: 100;
+    background: rgba(8,14,8,0.98); border: 1px solid rgba(0,255,136,0.12);
+    border-radius: 12px; padding: 4px; backdrop-filter: blur(20px);
+    max-height: 260px; overflow-y: auto;
+  }
+  .token-opt {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 9px 12px; background: transparent; border: none; border-radius: 8px;
+    cursor: pointer; color: var(--text); font-size: 13px; font-family: 'JetBrains Mono', monospace;
+  }
+  .token-opt:hover { background: rgba(0,255,136,0.08); }
+  .pct-btn {
+    padding: 3px 10px; font-size: 10px; border-radius: 4px;
+    background: rgba(0,255,136,0.04); border: 1px solid rgba(0,255,136,0.08);
+    color: var(--green); cursor: pointer; font-family: 'JetBrains Mono', monospace;
+  }
+  .page { animation: fadeIn .3s ease-out; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="ambient">
+  <div class="ambient-orb" style="width:600px;height:600px;top:-15%;left:-5%;background:radial-gradient(circle,rgba(0,255,136,0.05),transparent 70%)"></div>
+  <div class="ambient-orb" style="width:500px;height:500px;top:20%;right:-10%;background:radial-gradient(circle,rgba(0,194,255,0.04),transparent 70%)"></div>
+  <div class="ambient-orb" style="width:400px;height:400px;bottom:5%;left:30%;background:radial-gradient(circle,rgba(153,69,255,0.03),transparent 70%)"></div>
+  <svg width="100%" height="100%" style="position:absolute;inset:0;opacity:.04"><defs><pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M 80 0 L 0 0 0 80" fill="none" stroke="#00ff88" stroke-width=".4"/></pattern></defs><rect width="100%" height="100%" fill="url(#grid)"/></svg>
+</div>
+<div style="display:flex;min-height:100vh;position:relative;z-index:1">
+  <aside class="sidebar">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:8px">
+      <svg width="32" height="32" viewBox="0 0 200 200" fill="none"><defs><linearGradient id="sa" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00c2ff"/></linearGradient><linearGradient id="sb" x1="60" y1="40" x2="160" y2="180" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00c2ff"/></linearGradient></defs><path d="M100 8 L185 54 L185 146 L100 192 L15 146 L15 54 Z" fill="none" stroke="url(#sa)" stroke-width="3" opacity=".45"/><path d="M100 24 L172 62 L172 138 L100 176 L28 138 L28 62 Z" fill="rgba(0,255,136,0.04)" stroke="url(#sa)" stroke-width="1.5" opacity=".25"/><path d="M138 58 L142 62 L108 96 L138 96 L142 100 L138 104 L108 104 L62 148 L58 144 L92 110 L58 110 L54 106 L58 102 L92 102 Z" fill="url(#sb)"/><circle cx="142" cy="62" r="5" fill="#00ff88" opacity=".9"/><circle cx="58" cy="144" r="5" fill="#00c2ff" opacity=".9"/><path d="M100 92 L108 100 L100 108 L92 100 Z" fill="#fff" opacity=".85"/></svg>
+      <div><div style="font-size:14px;font-weight:700;letter-spacing:3px;color:var(--text)">SPECTRA</div><div style="font-size:7px;color:var(--green);letter-spacing:3px">NEURAL DEX</div></div>
+    </div>
+    <a href="landing.html" style="padding:6px 8px;margin:0 8px 20px;border-radius:6px;text-decoration:none;color:var(--dimmer);font-size:11px;display:block;transition:color .2s" onmouseenter="this.style.color='var(--green)'" onmouseleave="this.style.color='var(--dimmer)'">← Back to site</a>
+    <nav style="flex:1" id="sidebar-nav"></nav>
+  </aside>
+  <main style="flex:1;display:flex;flex-direction:column">
+    <header style="display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--border);background:rgba(6,10,6,0.6);backdrop-filter:blur(10px);position:sticky;top:0;z-index:40">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:10px;color:var(--dimmer);letter-spacing:2px" id="page-label">⚡ SWAP</span>
+        <span id="price-status" style="font-size:9px;color:var(--dimmer);display:flex;align-items:center;gap:5px"></span>
+      </div>
+      <div style="position:relative">
+        <button id="wallet-btn" onclick="handleWalletClick()" style="padding:9px 24px;border-radius:10px;background:linear-gradient(135deg,#00ff88,#00c2ff);border:none;color:#060a06;font-size:12px;font-weight:600;cursor:pointer;letter-spacing:1px;font-family:'JetBrains Mono',monospace">Connect Wallet</button>
+        <div id="wallet-menu" style="display:none;position:absolute;top:calc(100% + 8px);right:0;min-width:220px;background:rgba(8,14,8,0.98);border:1px solid rgba(0,255,136,0.12);border-radius:12px;padding:8px;backdrop-filter:blur(20px);z-index:200">
+          <div id="wallet-options"></div>
+        </div>
+      </div>
+    </header>
+    <div style="flex:1;padding:28px;overflow-y:auto" id="app-content"></div>
+  </main>
+</div>
+<script>
+const TOKENS=[
+  {symbol:"SOL",name:"Solana",price:0,change:0,icon:"◈",color:"#9945FF",balance:12.847,cgId:"solana"},
+  {symbol:"USDC",name:"USD Coin",price:1,change:0,icon:"◉",color:"#2775CA",balance:2450,cgId:"usd-coin"},
+  {symbol:"RAY",name:"Raydium",price:0,change:0,icon:"◎",color:"#5AC4BE",balance:340.5,cgId:"raydium"},
+  {symbol:"JUP",name:"Jupiter",price:0,change:0,icon:"◐",color:"#FFC83D",balance:1200,cgId:"jupiter-exchange-solana"},
+  {symbol:"BONK",name:"Bonk",price:0,change:0,icon:"◆",color:"#FF6B35",balance:45000000,cgId:"bonk"},
+  {symbol:"WIF",name:"dogwifhat",price:0,change:0,icon:"◇",color:"#A855F7",balance:890,cgId:"dogwifcoin"},
+  {symbol:"PYTH",name:"Pyth Network",price:0,change:0,icon:"⬡",color:"#7C3AED",balance:5200,cgId:"pyth-network"},
+  {symbol:"ORCA",name:"Orca",price:0,change:0,icon:"◎",color:"#FFD700",balance:180,cgId:"orca"},
+  {symbol:"MNGO",name:"Mango",price:0,change:0,icon:"◐",color:"#E44D26",balance:15000,cgId:"mango-markets"},
+  {symbol:"STEP",name:"Step Finance",price:0,change:0,icon:"◆",color:"#00D4AA",balance:8500,cgId:"step-finance"},
+];
+const POOL_BASE=[
+  {pair:"SOL/USDC",tvlMul:1.0,aprBase:18,fee:"0.25%",myLiq:2840},
+  {pair:"RAY/SOL",tvlMul:0.22,aprBase:32,fee:"0.30%",myLiq:0},
+  {pair:"JUP/USDC",tvlMul:0.35,aprBase:26,fee:"0.25%",myLiq:1200},
+  {pair:"BONK/SOL",tvlMul:0.15,aprBase:55,fee:"0.30%",myLiq:0},
+  {pair:"WIF/SOL",tvlMul:0.18,aprBase:45,fee:"0.25%",myLiq:450},
+  {pair:"PYTH/USDC",tvlMul:0.10,aprBase:22,fee:"0.25%",myLiq:0},
+  {pair:"ORCA/SOL",tvlMul:0.08,aprBase:28,fee:"0.30%",myLiq:0},
+  {pair:"STEP/USDC",tvlMul:0.04,aprBase:65,fee:"0.50%",myLiq:0},
+];
+let POOLS=[];
+const TX_HISTORY=[
+  {type:"Swap",from:"SOL",to:"USDC",amount:"2.5 SOL",value:"",time:"2m ago"},
+  {type:"Swap",from:"USDC",to:"JUP",amount:"500 USDC",value:"$500.00",time:"15m ago"},
+  {type:"Add LP",from:"SOL/USDC",to:"",amount:"5 SOL + 890 USDC",value:"",time:"1h ago"},
+  {type:"Swap",from:"BONK",to:"SOL",amount:"5M BONK",value:"",time:"3h ago"},
+  {type:"Remove LP",from:"RAY/SOL",to:"",amount:"120 RAY + 2.1 SOL",value:"",time:"5h ago"},
+  {type:"Swap",from:"WIF",to:"USDC",amount:"200 WIF",value:"",time:"8h ago"},
+];
+let pricesLoaded=false,lastUpdate=null;
+const CG_IDS=TOKENS.map(t=>t.cgId).join(',');
+
+async function fetchPrices(){
+  try{
+    const res=await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${CG_IDS}&vs_currencies=usd&include_24hr_change=true`);
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    TOKENS.forEach(t=>{const d=data[t.cgId];if(d){t.price=d.usd||0;t.change=parseFloat((d.usd_24h_change||0).toFixed(2));}});
+    updateDerivedData();
+    pricesLoaded=true;lastUpdate=new Date();
+    updateStatus();renderPage();
+  }catch(err){
+    console.error('Price fetch:',err);updateStatus(err.message);
+    if(!pricesLoaded){setFallback();renderPage();}
+  }
+}
+
+function updateDerivedData(){
+  const solP=TOKENS[0].price,bonkP=TOKENS[4].price,wifP=TOKENS[5].price,rayP=TOKENS[2].price;
+  TX_HISTORY[0].value=`$${(2.5*solP).toFixed(2)}`;
+  TX_HISTORY[2].value=`$${(5*solP+890).toFixed(0)}`;
+  TX_HISTORY[3].value=`$${(5000000*bonkP).toFixed(2)}`;
+  TX_HISTORY[4].value=`$${(120*rayP+2.1*solP).toFixed(0)}`;
+  TX_HISTORY[5].value=`$${(200*wifP).toFixed(2)}`;
+  const base=180000000;
+  POOLS=POOL_BASE.map(pb=>{
+    const tvl=Math.round(base*pb.tvlMul*(0.9+Math.random()*0.2));
+    return{pair:pb.pair,tvl,apr:parseFloat((pb.aprBase*(0.85+Math.random()*0.3)).toFixed(1)),vol24h:Math.round(tvl*(0.3+Math.random()*0.4)),fee:pb.fee,myLiq:pb.myLiq};
+  });
+}
+
+function setFallback(){
+  const fb={SOL:170,USDC:1,RAY:3.5,JUP:0.95,BONK:0.000018,WIF:1.5,PYTH:0.35,ORCA:3.8,MNGO:0.04,STEP:0.07};
+  const fc={SOL:2.1,USDC:0,RAY:-1.5,JUP:3.2,BONK:8.4,WIF:-3.1,PYTH:1.8,ORCA:0.9,MNGO:-4.2,STEP:5.6};
+  TOKENS.forEach(t=>{t.price=fb[t.symbol]||0;t.change=fc[t.symbol]||0;});
+  updateDerivedData();pricesLoaded=true;
+}
+
+function updateStatus(err){
+  const el=document.getElementById('price-status');
+  if(err) el.innerHTML=`<span style="width:6px;height:6px;border-radius:50%;background:var(--red)"></span><span style="color:var(--red)">Offline</span>`;
+  else if(lastUpdate) el.innerHTML=`<span class="live-dot"></span><span style="color:var(--green)">Live</span><span style="color:var(--dimmer)">· ${lastUpdate.toLocaleTimeString()}</span>`;
+}
+
+const fmt=n=>n>=1e9?`$${(n/1e9).toFixed(2)}B`:n>=1e6?`$${(n/1e6).toFixed(1)}M`:n>=1e3?`$${(n/1e3).toFixed(1)}K`:`$${n.toFixed(2)}`;
+function fmtPrice(p){if(!p)return'—';if(p>=1)return`$${p.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;if(p>=0.01)return`$${p.toFixed(4)}`;if(p>=0.0001)return`$${p.toFixed(6)}`;return`$${p.toFixed(8)}`;}
+
+function miniChartSVG(color,sym){
+  const t=TOKENS.find(t=>t.symbol===sym),v=Math.abs(t.change||2)*0.03;
+  const data=Array.from({length:24},(_,i)=>(t.price||1)*(1+(Math.random()-0.5)*v+((t.change||0)>0?.002:-.002)*i));
+  const w=90,h=30,max=Math.max(...data),min=Math.min(...data),range=max-min||1;
+  const pts=data.map((v,i)=>`${(i/23)*w},${h-((v-min)/range)*h}`).join(" ");
+  const cid=color.replace('#','');
+  return`<svg width="${w}" height="${h}" style="overflow:visible"><defs><linearGradient id="mc${cid}${sym}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity=".25"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><polygon points="0,${h} ${pts} ${w},${h}" fill="url(#mc${cid}${sym})"/><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+}
+
+let currentPage='swap',walletConnected=false,walletAddress='',walletProvider=null,solBalance=0,swapFrom=TOKENS[0],swapTo=TOKENS[1],slippage=0.5;
+
+// ═══ REAL WALLET CONNECTION ═══
+const WALLETS=[
+  {name:'Phantom',icon:'👻',check:()=>window.phantom?.solana?.isPhantom,get:()=>window.phantom?.solana},
+  {name:'Solflare',icon:'🔥',check:()=>window.solflare?.isSolflare,get:()=>window.solflare},
+];
+
+function handleWalletClick(){
+  if(walletConnected){showWalletInfo();return;}
+  const menu=document.getElementById('wallet-menu');
+  const opts=document.getElementById('wallet-options');
+  if(menu.style.display!=='none'){menu.style.display='none';return;}
+
+  const detected=WALLETS.filter(w=>w.check());
+  let html='';
+  if(detected.length){
+    html+=`<div style="font-size:10px;color:var(--dim);padding:6px 8px;letter-spacing:1px">DETECTED WALLETS</div>`;
+    html+=detected.map(w=>`<button onclick="connectWallet('${w.name}')" style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;background:transparent;border:none;border-radius:8px;cursor:pointer;color:var(--text);font-size:13px;font-family:'JetBrains Mono',monospace;transition:background .15s" onmouseenter="this.style.background='rgba(0,255,136,0.08)'" onmouseleave="this.style.background='transparent'"><span style="font-size:18px">${w.icon}</span><div style="text-align:left;flex:1"><div style="font-weight:600">${w.name}</div><div style="font-size:10px;color:var(--green)">Detected</div></div><span style="color:var(--green);font-size:10px">●</span></button>`).join('');
+  }
+
+  const notDetected=WALLETS.filter(w=>!w.check());
+  if(notDetected.length){
+    html+=`<div style="font-size:10px;color:var(--dimmer);padding:8px 8px 4px;letter-spacing:1px;${detected.length?'border-top:1px solid rgba(0,255,136,0.06);margin-top:4px':''}">NOT INSTALLED</div>`;
+    html+=notDetected.map(w=>{
+      const url=w.name==='Phantom'?'https://phantom.app':'https://solflare.com';
+      return`<a href="${url}" target="_blank" style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;text-decoration:none;border-radius:8px;color:var(--dimmer);font-size:13px;font-family:'JetBrains Mono',monospace;transition:background .15s" onmouseenter="this.style.background='rgba(255,255,255,0.02)'" onmouseleave="this.style.background='transparent'"><span style="font-size:18px;opacity:.4">${w.icon}</span><div style="text-align:left;flex:1"><div style="font-weight:600;color:var(--dim)">${w.name}</div><div style="font-size:10px">Install →</div></div></a>`;
+    }).join('');
+  }
+
+  if(!detected.length&&!notDetected.length){
+    html=`<div style="padding:16px;text-align:center;color:var(--dim);font-size:12px">No Solana wallets found.<br><a href="https://phantom.app" target="_blank" style="color:var(--green)">Get Phantom →</a></div>`;
+  }
+
+  opts.innerHTML=html;
+  menu.style.display='block';
+}
+
+async function connectWallet(name){
+  document.getElementById('wallet-menu').style.display='none';
+  const btn=document.getElementById('wallet-btn');
+  const w=WALLETS.find(x=>x.name===name);
+  if(!w||!w.check()){btn.textContent='NOT FOUND';setTimeout(()=>{btn.textContent='Connect Wallet';},2000);return;}
+
+  btn.textContent='CONNECTING...';
+  try{
+    const provider=w.get();
+    const resp=await provider.connect();
+    const pubkey=resp.publicKey||provider.publicKey;
+    walletAddress=pubkey.toString();
+    walletProvider=provider;
+    walletConnected=true;
+
+    // Update button
+    const short=walletAddress.slice(0,4)+'...'+walletAddress.slice(-4);
+    btn.textContent='◈ '+short;
+    btn.style.background='rgba(0,255,136,0.06)';
+    btn.style.border='1px solid rgba(0,255,136,0.15)';
+    btn.style.color='var(--green)';
+    btn.style.padding='7px 16px';
+
+    // Fetch SOL balance
+    fetchSolBalance();
+
+    // Listen for disconnect
+    provider.on('disconnect',()=>{disconnectWallet();});
+    provider.on('accountChanged',(pk)=>{
+      if(pk){walletAddress=pk.toString();const s=walletAddress.slice(0,4)+'...'+walletAddress.slice(-4);btn.textContent='◈ '+s;fetchSolBalance();}
+      else disconnectWallet();
+    });
+
+  }catch(err){
+    console.error('Wallet connect error:',err);
+    btn.textContent=err.code===4001?'REJECTED':'ERROR';
+    setTimeout(()=>{btn.textContent='Connect Wallet';btn.style.background='linear-gradient(135deg,#00ff88,#00c2ff)';btn.style.border='none';btn.style.color='#060a06';btn.style.padding='9px 24px';},2000);
+  }
+}
+
+async function fetchSolBalance(){
+  if(!walletAddress)return;
+  try{
+    const res=await fetch('https://api.mainnet-beta.solana.com',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getBalance',params:[walletAddress]})
+    });
+    const data=await res.json();
+    if(data.result){
+      solBalance=(data.result.value/1e9);
+      // Update SOL balance in tokens
+      TOKENS[0].balance=solBalance;
+      if(currentPage==='portfolio'||currentPage==='tokens')renderPage();
+    }
+  }catch(e){console.error('Balance fetch:',e);}
+}
+
+function showWalletInfo(){
+  const menu=document.getElementById('wallet-menu');
+  const opts=document.getElementById('wallet-options');
+  if(menu.style.display!=='none'){menu.style.display='none';return;}
+
+  const short=walletAddress.slice(0,6)+'...'+walletAddress.slice(-6);
+  opts.innerHTML=`
+    <div style="padding:12px">
+      <div style="font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:8px">CONNECTED</div>
+      <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">${short}</div>
+      <div style="font-size:12px;color:var(--green);margin-bottom:12px">${solBalance.toFixed(4)} SOL</div>
+      <div style="display:flex;gap:6px">
+        <button onclick="copyAddress()" style="flex:1;padding:8px;border-radius:8px;background:rgba(0,255,136,0.06);border:1px solid rgba(0,255,136,0.1);color:var(--green);cursor:pointer;font-size:11px;font-family:'JetBrains Mono',monospace">Copy Address</button>
+        <a href="https://solscan.io/account/${walletAddress}" target="_blank" style="flex:1;padding:8px;border-radius:8px;background:rgba(0,194,255,0.06);border:1px solid rgba(0,194,255,0.1);color:var(--cyan);text-decoration:none;font-size:11px;font-family:'JetBrains Mono',monospace;text-align:center">Solscan ↗</a>
+      </div>
+      <button onclick="disconnectWallet()" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;background:rgba(255,107,107,0.06);border:1px solid rgba(255,107,107,0.1);color:var(--red);cursor:pointer;font-size:11px;font-family:'JetBrains Mono',monospace">Disconnect</button>
+    </div>`;
+  menu.style.display='block';
+}
+
+function copyAddress(){
+  navigator.clipboard.writeText(walletAddress).then(()=>{
+    const btn=event.target;btn.textContent='Copied ✓';
+    setTimeout(()=>{btn.textContent='Copy Address';},1500);
+  });
+}
+
+async function disconnectWallet(){
+  try{if(walletProvider)await walletProvider.disconnect();}catch(e){}
+  walletConnected=false;walletAddress='';walletProvider=null;solBalance=0;
+  TOKENS[0].balance=12.847; // Reset to demo
+  const btn=document.getElementById('wallet-btn');
+  btn.textContent='Connect Wallet';btn.style.background='linear-gradient(135deg,#00ff88,#00c2ff)';
+  btn.style.border='none';btn.style.color='#060a06';btn.style.padding='9px 24px';
+  document.getElementById('wallet-menu').style.display='none';
+  renderPage();
+}
+
+const NAV_ITEMS=[{id:'swap',label:'Swap',icon:'⚡'},{id:'pools',label:'Pools',icon:'◈'},{id:'tokens',label:'Tokens',icon:'◆'},{id:'portfolio',label:'Portfolio',icon:'◎'}];
+function navigate(p){currentPage=p;renderPage();}
+
+function renderSidebar(){document.getElementById('sidebar-nav').innerHTML=NAV_ITEMS.map(n=>`<button class="nav-item ${currentPage===n.id?'active':''}" onclick="navigate('${n.id}')"><span style="font-size:16px;width:20px;text-align:center">${n.icon}</span>${n.label}${currentPage===n.id?'<div style="margin-left:auto;width:4px;height:4px;border-radius:50%;background:var(--green)"></div>':''}</button>`).join('');}
+
+function renderPage(){
+  renderSidebar();
+  const item=NAV_ITEMS.find(n=>n.id===currentPage);
+  document.getElementById('page-label').textContent=`${item.icon} ${item.label.toUpperCase()}`;
+  const el=document.getElementById('app-content');
+  if(!pricesLoaded){el.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px;gap:16px"><div class="live-dot" style="width:12px;height:12px"></div><span style="font-size:14px;color:var(--dim)">Fetching live prices...</span></div>`;return;}
+  if(currentPage==='swap')renderSwap(el);
+  else if(currentPage==='pools')renderPools(el);
+  else if(currentPage==='tokens')renderTokens(el);
+  else if(currentPage==='portfolio')renderPortfolio(el);
+}
+
+function renderSwap(el){
+  const rate=swapTo.price>0?swapFrom.price/swapTo.price:0;
+  el.innerHTML=`<div class="page" style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start">
+    <div class="card" style="padding:32px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px">
+        <div><h2 style="font-size:20px;font-weight:700;margin:0">Swap</h2><p style="font-size:12px;color:var(--dim);margin:4px 0 0">Trade tokens · Live prices from CoinGecko</p></div>
+        <div style="display:flex;gap:4px">${[0.1,0.5,1.0].map(s=>`<button onclick="slippage=${s};renderPage()" style="padding:5px 12px;font-size:11px;border-radius:6px;background:${slippage===s?'rgba(0,255,136,0.12)':'rgba(255,255,255,0.02)'};border:1px solid ${slippage===s?'rgba(0,255,136,0.25)':'rgba(255,255,255,0.04)'};color:${slippage===s?'var(--green)':'var(--dim)'};cursor:pointer;font-family:'JetBrains Mono',monospace">${s}%</button>`).join('')}</div>
+      </div>
+      <div class="input-box" style="margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:11px;color:var(--dim)"><span>You Pay</span><span>Balance: ${swapFrom.balance.toLocaleString()} ${swapFrom.symbol}</span></div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <input type="number" id="swap-input" placeholder="0.00" oninput="updateSwapOutput()" style="flex:1;background:none;border:none;outline:none;color:var(--text);font-size:28px;font-weight:300;font-family:'JetBrains Mono',monospace">
+          <div style="position:relative">
+            <button onclick="toggleDropdown('from')" style="display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(0,255,136,0.06);border:1px solid rgba(0,255,136,0.12);border-radius:10px;cursor:pointer;color:var(--text);font-size:14px;font-weight:600;font-family:'JetBrains Mono',monospace"><span style="font-size:16px;color:${swapFrom.color}">${swapFrom.icon}</span>${swapFrom.symbol}<span style="font-size:9px;opacity:.4">▼</span></button>
+            <div id="dd-from" class="token-dropdown" style="display:none">${TOKENS.map(t=>`<button class="token-opt" onclick="swapFrom=TOKENS[${TOKENS.indexOf(t)}];document.getElementById('dd-from').style.display='none';renderPage()"><span style="font-size:15px;color:${t.color}">${t.icon}</span><div style="text-align:left;flex:1"><div style="font-weight:600">${t.symbol}</div><div style="font-size:10px;opacity:.4">${t.name} · ${fmtPrice(t.price)}</div></div><span style="font-size:11px;opacity:.5">${t.balance.toLocaleString()}</span></button>`).join('')}</div>
+          </div>
+        </div>
+        <div id="from-usd" style="font-size:11px;color:var(--dim);margin-top:8px"></div>
+        <div style="display:flex;gap:6px;margin-top:12px">${[25,50,75,100].map(p=>`<button class="pct-btn" onclick="document.getElementById('swap-input').value=${swapFrom.balance*p/100};updateSwapOutput()">${p}%</button>`).join('')}</div>
+      </div>
+      <div style="display:flex;justify-content:center;margin:-10px 0;position:relative;z-index:10"><button onclick="const t=swapFrom;swapFrom=swapTo;swapTo=t;renderPage()" style="width:40px;height:40px;border-radius:50%;background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.15);color:var(--green);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .3s" onmouseenter="this.style.transform='rotate(180deg)'" onmouseleave="this.style.transform='none'">↕</button></div>
+      <div class="input-box" style="margin-top:6px;margin-bottom:24px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:11px;color:var(--dim)"><span>You Receive</span><span>Balance: ${swapTo.balance.toLocaleString()} ${swapTo.symbol}</span></div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <input type="text" id="swap-output" placeholder="0.00" readonly style="flex:1;background:none;border:none;outline:none;color:var(--text);font-size:28px;font-weight:300;font-family:'JetBrains Mono',monospace">
+          <div style="position:relative">
+            <button onclick="toggleDropdown('to')" style="display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(0,255,136,0.06);border:1px solid rgba(0,255,136,0.12);border-radius:10px;cursor:pointer;color:var(--text);font-size:14px;font-weight:600;font-family:'JetBrains Mono',monospace"><span style="font-size:16px;color:${swapTo.color}">${swapTo.icon}</span>${swapTo.symbol}<span style="font-size:9px;opacity:.4">▼</span></button>
+            <div id="dd-to" class="token-dropdown" style="display:none">${TOKENS.map(t=>`<button class="token-opt" onclick="swapTo=TOKENS[${TOKENS.indexOf(t)}];document.getElementById('dd-to').style.display='none';renderPage()"><span style="font-size:15px;color:${t.color}">${t.icon}</span><div style="text-align:left;flex:1"><div style="font-weight:600">${t.symbol}</div><div style="font-size:10px;opacity:.4">${t.name} · ${fmtPrice(t.price)}</div></div><span style="font-size:11px;opacity:.5">${t.balance.toLocaleString()}</span></button>`).join('')}</div>
+          </div>
+        </div>
+        <div id="to-usd" style="font-size:11px;color:var(--dim);margin-top:8px"></div>
+      </div>
+      <div id="route-info" style="display:none"></div>
+      <button id="swap-btn" class="btn-primary" disabled onclick="executeSwap()">ENTER AMOUNT</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card" style="padding:22px">
+        <h3 style="font-size:13px;color:var(--cyan);margin:0 0 16px;letter-spacing:2px">🧠 NEURAL ENGINE</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${[{l:'Routes',v:'847',c:'var(--green)'},{l:'Latency',v:'3.2ms',c:'var(--cyan)'},{l:'MEV Shield',v:'ON',c:'var(--purple)'},{l:'Gas Saved',v:'94.7%',c:'var(--yellow)'}].map(s=>`<div style="background:rgba(0,0,0,.25);border-radius:10px;padding:12px"><div style="font-size:18px;font-weight:700;color:${s.c}">${s.v}</div><div style="font-size:9px;color:var(--dim);margin-top:2px;letter-spacing:1px">${s.l}</div></div>`).join('')}</div>
+        <div style="margin-top:12px;padding:12px;background:rgba(0,0,0,.2);border-radius:8px;font-size:10px;color:var(--dimmer);line-height:1.9"><span style="color:var(--green)">█</span> Raydium CLMM → Orca Whirlpool<br><span style="color:var(--cyan)">█</span> Split: 65% Raydium | 35% Orca<br><span style="color:var(--purple)">█</span> Jito Bundle: Active<br><span style="color:var(--yellow)">█</span> Priority: Dynamic</div>
+      </div>
+      <div class="card" style="padding:22px">
+        <h3 style="font-size:13px;color:var(--green);margin:0 0 14px;letter-spacing:2px">RECENT TRADES</h3>
+        ${TX_HISTORY.slice(0,4).map((tx,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;${i<3?'border-bottom:1px solid rgba(0,255,136,0.04)':''};font-size:12px"><span style="width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:${tx.type==='Swap'?'rgba(0,255,136,0.08)':'rgba(0,194,255,0.08)'};color:${tx.type==='Swap'?'var(--green)':'var(--cyan)'};font-size:12px;flex-shrink:0">${tx.type==='Swap'?'⇋':'+'}</span><div style="flex:1"><div style="color:#c0d0c0;font-weight:500">${tx.from}${tx.to?' → '+tx.to:''}</div><div style="font-size:10px;color:var(--dimmer)">${tx.time}</div></div><span style="color:#8a9a8a">${tx.value}</span></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleDropdown(w){const el=document.getElementById('dd-'+w),o=document.getElementById('dd-'+(w==='from'?'to':'from'));if(o)o.style.display='none';el.style.display=el.style.display==='none'?'block':'none';}
+
+function updateSwapOutput(){
+  const input=document.getElementById('swap-input'),output=document.getElementById('swap-output'),btn=document.getElementById('swap-btn');
+  const val=parseFloat(input.value),rate=swapTo.price>0?swapFrom.price/swapTo.price:0;
+  if(val&&val>0&&rate>0){
+    const out=val*rate,dec=swapTo.price<0.01?0:swapTo.price<1?4:6;
+    output.value=out.toFixed(dec);
+    document.getElementById('from-usd').textContent=`≈ $${(val*swapFrom.price).toLocaleString(undefined,{maximumFractionDigits:2})}`;
+    document.getElementById('to-usd').textContent=`≈ $${(out*swapTo.price).toLocaleString(undefined,{maximumFractionDigits:2})}`;
+    btn.disabled=false;btn.textContent='EXECUTE SWAP';
+    const impact=Math.min(val*0.003,2.5).toFixed(2),ri=document.getElementById('route-info');
+    ri.style.display='block';ri.className='input-box';ri.style.marginBottom='20px';ri.style.fontSize='12px';ri.style.color='#6a7a6a';
+    const rs=rate>=1?rate.toFixed(4):rate.toFixed(rate<0.0001?8:6);
+    ri.innerHTML=[['Rate',`<span style="color:var(--text)">1 ${swapFrom.symbol} = ${rs} ${swapTo.symbol}</span>`],['Price Impact',`<span style="color:${parseFloat(impact)>1?'var(--red)':'var(--green)'}">${impact}%</span>`],['Route',`<span style="color:var(--cyan)">${swapFrom.symbol} → ${swapFrom.symbol==='SOL'||swapTo.symbol==='SOL'?'':'SOL → '}${swapTo.symbol}</span>`],['Network Fee',`<span style="color:var(--text)">~0.000005 SOL</span>`],['Slippage',`<span style="color:var(--text)">${slippage}%</span>`]].map(([l,v])=>`<div style="display:flex;justify-content:space-between;padding:5px 0"><span>${l}</span>${v}</div>`).join('');
+  }else{output.value='';document.getElementById('from-usd').textContent='';document.getElementById('to-usd').textContent='';document.getElementById('route-info').style.display='none';btn.disabled=true;btn.textContent='ENTER AMOUNT';}
+}
+
+function executeSwap(){const b=document.getElementById('swap-btn');b.disabled=true;b.textContent='⟳ ROUTING...';setTimeout(()=>{b.textContent='✓ SWAP EXECUTED';b.style.background='var(--green)';document.getElementById('swap-input').value='';updateSwapOutput();setTimeout(()=>{b.style.background='';renderPage();},2000);},2000);}
+
+function renderPools(el){
+  const totalTVL=POOLS.reduce((s,p)=>s+p.tvl,0),myLiq=POOLS.reduce((s,p)=>s+p.myLiq,0),avgAPR=POOLS.length?(POOLS.reduce((s,p)=>s+p.apr,0)/POOLS.length).toFixed(1):'0';
+  el.innerHTML=`<div class="page">
+    <div style="margin-bottom:24px"><h2 style="font-size:20px;font-weight:700;margin:0">Liquidity Pools</h2><p style="font-size:12px;color:var(--dim);margin:4px 0 0">Provide liquidity and earn fees · Live data</p></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px">
+      <div class="card" style="padding:20px"><div style="font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:6px">Total TVL</div><div style="font-size:24px;font-weight:700;color:var(--green)">${fmt(totalTVL)}</div></div>
+      <div class="card" style="padding:20px"><div style="font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:6px">My Liquidity</div><div style="font-size:24px;font-weight:700;color:var(--cyan)">${fmt(myLiq)}</div></div>
+      <div class="card" style="padding:20px"><div style="font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:6px">Avg APR</div><div style="font-size:24px;font-weight:700;color:var(--yellow)">${avgAPR}%</div></div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="display:grid;grid-template-columns:1.5fr 1fr .7fr 1fr .6fr .8fr;padding:14px 20px;font-size:10px;color:var(--dim);letter-spacing:1px;border-bottom:1px solid var(--border);text-transform:uppercase"><span>Pool</span><span>TVL</span><span>APR</span><span>Volume 24H</span><span>Fee</span><span>My Liquidity</span></div>
+      ${POOLS.map((p,i)=>`<div class="hover-row" style="display:grid;grid-template-columns:1.5fr 1fr .7fr 1fr .6fr .8fr;padding:16px 20px;align-items:center;${i<POOLS.length-1?'border-bottom:1px solid rgba(0,255,136,0.03)':''};font-size:13px;color:#b0c0b0"><div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,rgba(0,255,136,0.1),rgba(0,194,255,0.1));display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--green);font-weight:700">${p.pair.split('/').map(s=>s[0]).join('')}</div><span style="font-weight:600;color:var(--text)">${p.pair}</span></div><span>${fmt(p.tvl)}</span><span style="color:var(--green);font-weight:600">${p.apr}%</span><span>${fmt(p.vol24h)}</span><span style="color:var(--dim)">${p.fee}</span><span style="color:${p.myLiq>0?'var(--cyan)':'var(--dimmer)'}">${p.myLiq>0?fmt(p.myLiq):'—'}</span></div>`).join('')}
+    </div>
+    <button class="btn-primary" style="margin-top:16px;background:rgba(0,255,136,0.06);color:var(--green);border:1px solid rgba(0,255,136,0.12)">+ Add New Position</button>
+  </div>`;
+}
+
+function renderTokens(el){
+  el.innerHTML=`<div class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+      <div><h2 style="font-size:20px;font-weight:700;margin:0">Token Scanner</h2><p style="font-size:12px;color:var(--dim);margin:4px 0 0">Live prices from CoinGecko · Auto-refresh 30s</p></div>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid rgba(0,255,136,0.08)"><span style="color:var(--dim);font-size:14px">⌕</span><input id="token-search" placeholder="Search tokens..." oninput="filterTokens()" style="background:none;border:none;outline:none;color:var(--text);font-size:13px;width:160px;font-family:'JetBrains Mono',monospace"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">
+      ${TOKENS.slice(0,4).map(t=>`<div class="card" style="padding:18px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px;color:${t.color}">${t.icon}</span><span style="font-weight:600;font-size:14px">${t.symbol}</span></div><span style="font-size:12px;color:${t.change>=0?'var(--green)':'var(--red)'};font-weight:600">${t.change>=0?'+':''}${t.change}%</span></div><div style="font-size:20px;font-weight:600;margin-bottom:8px">${fmtPrice(t.price)}</div>${miniChartSVG(t.change>=0?'#00ff88':'#ff6b6b',t.symbol)}</div>`).join('')}
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="display:grid;grid-template-columns:.3fr 2fr 1fr 90px .8fr .8fr;padding:14px 20px;font-size:10px;color:var(--dim);letter-spacing:1px;border-bottom:1px solid var(--border);text-transform:uppercase"><span>#</span><span>Token</span><span>Price</span><span>24h</span><span>Change</span><span>Balance</span></div>
+      <div id="token-table">${TOKENS.map((t,i)=>`<div class="hover-row token-row" data-sym="${t.symbol.toLowerCase()}" data-name="${t.name.toLowerCase()}" style="display:grid;grid-template-columns:.3fr 2fr 1fr 90px .8fr .8fr;padding:14px 20px;align-items:center;${i<TOKENS.length-1?'border-bottom:1px solid rgba(0,255,136,0.03)':''};font-size:13px;color:#b0c0b0"><span style="color:var(--dimmer);font-size:11px">${i+1}</span><div style="display:flex;align-items:center;gap:10px"><span style="font-size:18px;color:${t.color}">${t.icon}</span><div><div style="font-weight:600;color:var(--text)">${t.symbol}</div><div style="font-size:10px;color:var(--dim)">${t.name}</div></div></div><span>${fmtPrice(t.price)}</span>${miniChartSVG(t.change>=0?'#00ff88':'#ff6b6b',t.symbol)}<span style="color:${t.change>=0?'var(--green)':'var(--red)'};font-weight:600">${t.change>=0?'+':''}${t.change}%</span><span style="color:#8a9a8a">${t.balance.toLocaleString()}</span></div>`).join('')}</div>
+    </div>
+  </div>`;
+}
+function filterTokens(){const q=document.getElementById('token-search').value.toLowerCase();document.querySelectorAll('.token-row').forEach(r=>{r.style.display=(!q||r.dataset.sym.includes(q)||r.dataset.name.includes(q))?'grid':'none';});}
+
+function renderPortfolio(el){
+  const holdings=TOKENS.map(t=>({...t,value:t.balance*t.price})).filter(t=>t.value>1).sort((a,b)=>b.value-a.value);
+  const total=holdings.reduce((s,t)=>s+t.value,0),top=holdings.slice(0,6),topTotal=top.reduce((s,t)=>s+t.value,0);
+  const myPools=POOLS.filter(p=>p.myLiq>0);
+  const w24h=holdings.reduce((s,t)=>s+t.value*t.change/100,0),w24hPct=total>0?(w24h/total*100).toFixed(2):0;
+  let cum=0;
+  const arcs=top.map(t=>{const pct=t.value/topTotal,s=cum;cum+=pct*Math.PI*2;const r=45,x1=Math.cos(s)*r,y1=Math.sin(s)*r,x2=Math.cos(cum)*r,y2=Math.sin(cum)*r;return`<path d="M ${x1} ${y1} A ${r} ${r} 0 ${pct>.5?1:0} 1 ${x2} ${y2} L 0 0 Z" fill="${t.color}" opacity=".75" stroke="#0a0f0a" stroke-width="2"/>`;});
+
+  el.innerHTML=`<div class="page">
+    <h2 style="font-size:20px;font-weight:700;margin:0 0 4px">Portfolio</h2>
+    <p style="font-size:12px;color:var(--dim);margin:0 0 24px">Live valuations from CoinGecko</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">
+      <div class="card" style="padding:20px"><div style="font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:6px">Total Value</div><div style="font-size:22px;font-weight:700">$${total.toLocaleString(undefined,{maximumFractionDigits:0})}</div></div>
+      <div class="card" style="padding:20px"><div style="font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:6px">24h Change</div><div style="font-size:22px;font-weight:700;color:${w24h>=0?'var(--green)':'var(--red)'}">${w24h>=0?'+':''}$${Math.abs(w24h).toLocaleString(undefined,{maximumFractionDigits:0})} (${w24h>=0?'+':''}${w24hPct}%)</div></div>
+      <div class="card" style="padding:20px"><div style="font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:6px">Total Assets</div><div style="font-size:22px;font-weight:700;color:var(--cyan)">${holdings.length}</div></div>
+      <div class="card" style="padding:20px"><div style="font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:6px">LP Positions</div><div style="font-size:22px;font-weight:700;color:var(--purple)">${myPools.length}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="card" style="padding:24px">
+        <h3 style="font-size:14px;font-weight:600;margin:0 0 20px">Asset Allocation</h3>
+        <div style="display:flex;gap:24px;align-items:center">
+          <svg width="120" height="120" viewBox="-55 -55 110 110">${arcs.join('')}<circle r="30" fill="#0e140e"/><text text-anchor="middle" dy=".35em" fill="var(--text)" font-size="10" font-weight="600">${holdings.length}</text><text text-anchor="middle" dy="1.6em" fill="var(--dim)" font-size="6">assets</text></svg>
+          <div style="flex:1">${top.map(t=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;color:#b0c0b0"><div style="width:8px;height:8px;border-radius:2px;background:${t.color};flex-shrink:0"></div><span style="width:44px;font-weight:600;color:var(--text)">${t.symbol}</span><div style="flex:1;height:3px;background:rgba(255,255,255,.03);border-radius:2px;overflow:hidden"><div style="width:${(t.value/topTotal*100).toFixed(1)}%;height:100%;background:${t.color};border-radius:2px"></div></div><span style="font-size:11px;width:40px;text-align:right">${(t.value/topTotal*100).toFixed(1)}%</span></div>`).join('')}</div>
+        </div>
+      </div>
+      <div class="card" style="padding:24px">
+        <h3 style="font-size:14px;font-weight:600;margin:0 0 20px">LP Positions</h3>
+        ${myPools.length?myPools.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid rgba(0,255,136,0.04)"><div><div style="font-size:14px;font-weight:600">${p.pair}</div><div style="font-size:11px;color:var(--dim);margin-top:2px">Fee: ${p.fee}</div></div><div style="text-align:right"><div style="font-size:14px;color:var(--cyan);font-weight:600">${fmt(p.myLiq)}</div><div style="font-size:11px;color:var(--green)">${p.apr}% APR</div></div></div>`).join(''):'<div style="text-align:center;padding:40px;color:var(--dimmer);font-size:13px">No active LP positions</div>'}
+      </div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border)"><h3 style="font-size:14px;font-weight:600;margin:0">Holdings</h3></div>
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr .8fr;padding:10px 20px;font-size:10px;color:var(--dim);letter-spacing:1px;border-bottom:1px solid rgba(0,255,136,0.04);text-transform:uppercase"><span>Asset</span><span>Balance</span><span>Value</span><span>Change</span></div>
+      ${holdings.map((t,i)=>`<div style="display:grid;grid-template-columns:2fr 1fr 1fr .8fr;padding:14px 20px;align-items:center;${i<holdings.length-1?'border-bottom:1px solid rgba(0,255,136,0.03)':''};font-size:13px;color:#b0c0b0"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:18px;color:${t.color}">${t.icon}</span><div><div style="font-weight:600;color:var(--text)">${t.symbol}</div><div style="font-size:10px;color:var(--dim)">${t.name}</div></div></div><span>${t.balance.toLocaleString()}</span><span style="font-weight:600">$${t.value.toLocaleString(undefined,{maximumFractionDigits:0})}</span><span style="color:${t.change>=0?'var(--green)':'var(--red)'};font-weight:600">${t.change>=0?'+':''}${t.change}%</span></div>`).join('')}
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border)"><h3 style="font-size:14px;font-weight:600;margin:0">Transaction History</h3></div>
+      ${TX_HISTORY.map((tx,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 20px;${i<TX_HISTORY.length-1?'border-bottom:1px solid rgba(0,255,136,0.03)':''};font-size:13px"><span style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:${tx.type==='Swap'?'rgba(0,255,136,0.08)':tx.type==='Add LP'?'rgba(0,194,255,0.08)':'rgba(255,107,107,0.08)'};color:${tx.type==='Swap'?'var(--green)':tx.type==='Add LP'?'var(--cyan)':'var(--red)'};font-size:14px;flex-shrink:0">${tx.type==='Swap'?'⇋':tx.type==='Add LP'?'+':'−'}</span><div style="flex:1"><div style="color:var(--text);font-weight:500">${tx.type}: ${tx.from}${tx.to?' → '+tx.to:''}</div><div style="font-size:10px;color:var(--dimmer)">${tx.amount}</div></div><div style="text-align:right"><div style="color:#b0c0b0">${tx.value}</div><div style="font-size:10px;color:var(--dimmer)">${tx.time}</div></div><span style="color:var(--green);font-size:12px">✓</span></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+renderPage();fetchPrices();setInterval(()=>{fetchPrices();if(walletConnected)fetchSolBalance();},30000);
+document.addEventListener('click',e=>{
+  if(!e.target.closest('[onclick*="toggleDropdown"]')&&!e.target.closest('.token-dropdown'))document.querySelectorAll('.token-dropdown').forEach(d=>d.style.display='none');
+  if(!e.target.closest('#wallet-btn')&&!e.target.closest('#wallet-menu'))document.getElementById('wallet-menu').style.display='none';
+});
+</script>
+</body>
+</html>

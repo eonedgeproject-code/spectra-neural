@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 240 244" fill="none">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="240" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00ff88"/>
+      <stop offset="50%" stop-color="#00e5a0"/>
+      <stop offset="100%" stop-color="#00c2ff"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="60" y1="40" x2="200" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00ff88"/>
+      <stop offset="100%" stop-color="#00c2ff"/>
+    </linearGradient>
+    <linearGradient id="g3" x1="80" y1="60" x2="180" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9945FF" stop-opacity=".75"/>
+      <stop offset="100%" stop-color="#00c2ff" stop-opacity=".5"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Outer hexagon -->
+  <path d="M120 8 L225 66 L225 178 L120 236 L15 178 L15 66 Z" fill="none" stroke="url(#g1)" stroke-width="4" opacity=".55"/>
+
+  <!-- Inner hexagon -->
+  <path d="M120 30 L206 76 L206 168 L120 214 L34 168 L34 76 Z" fill="rgba(0,255,136,0.04)" stroke="url(#g1)" stroke-width="2" opacity=".22"/>
+
+  <!-- S shadow -->
+  <path d="M156 60 L178 82 L140 122 L178 162 L156 180 L90 122 Z" fill="url(#g3)" opacity=".4"/>
+
+  <!-- S main neural path -->
+  <path d="M168 68 L174 74 L130 116 L168 116 L174 122 L168 128 L130 128 L72 182 L66 176 L110 134 L66 134 L60 128 L66 122 L110 122 Z" fill="url(#g2)" filter="url(#glow)"/>
+
+  <!-- Top-right node -->
+  <circle cx="174" cy="74" r="7" fill="#00ff88"/>
+  <circle cx="174" cy="74" r="3.5" fill="#ffffff" opacity=".6"/>
+
+  <!-- Bottom-left node -->
+  <circle cx="66" cy="176" r="7" fill="#00c2ff"/>
+  <circle cx="66" cy="176" r="3.5" fill="#ffffff" opacity=".6"/>
+
+  <!-- Center diamond -->
+  <path d="M120 112 L130 122 L120 132 L110 122 Z" fill="#ffffff" opacity=".92"/>
+  <path d="M120 116 L126 122 L120 128 L114 122 Z" fill="#00ff88" opacity=".35"/>
+
+  <!-- Orbital ring -->
+  <ellipse cx="120" cy="122" rx="88" ry="22" fill="none" stroke="url(#g1)" stroke-width="1.2" opacity=".14" stroke-dasharray="7 5" transform="rotate(-25 120 122)"/>
+
+  <!-- Corner brackets -->
+  <line x1="34" y1="76" x2="54" y2="76" stroke="#00ff88" stroke-width="2.5" opacity=".5"/>
+  <line x1="34" y1="76" x2="34" y2="96" stroke="#00ff88" stroke-width="2.5" opacity=".5"/>
+  <line x1="206" y1="168" x2="186" y2="168" stroke="#00c2ff" stroke-width="2.5" opacity=".5"/>
+  <line x1="206" y1="168" x2="206" y2="148" stroke="#00c2ff" stroke-width="2.5" opacity=".5"/>
+
+  <!-- Subtle particles -->
+  <circle cx="90" cy="88" r="2.5" fill="#00ff88" opacity=".3"/>
+  <circle cx="150" cy="158" r="2.5" fill="#00c2ff" opacity=".3"/>
+  <circle cx="50" cy="132" r="2" fill="#9945FF" opacity=".2"/>
+  <circle cx="190" cy="112" r="2" fill="#00ff88" opacity=".2"/>
+</svg>
